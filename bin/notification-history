@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Dunst has no notification panel. List history in the rofi sidebar and
+# redisplay the entry you pick. sticky_history keeps it up until dismissed.
+set -euo pipefail
+
+rows=()
+while IFS=$'\t' read -r id label; do
+  [[ -n "${id}" && -n "${label}" ]] || continue
+  rows+=("${id}"$'\t'"${label}")
+done < <(dunstctl history | jq -r '
+  def clean:
+    gsub("<[^>]*>"; "")
+    | gsub("&amp;"; "&")
+    | gsub("&lt;"; "<")
+    | gsub("&gt;"; ">")
+    | gsub("&quot;"; "\"")
+    | gsub("&#39;"; "\u0027")
+    | gsub("&apos;"; "\u0027")
+    | gsub("[\t\r\n]+"; " ")
+    | gsub(" {2,}"; " ")
+    | gsub("^ +| +$"; "");
+  def clip($n): if length > $n then .[0:$n-1] + "…" else . end;
+  .data[][]
+  | (.appname.data // "" | clean) as $app
+  | (.summary.data // "" | clean) as $summary
+  | (.body.data // "" | clean | clip(100)) as $body
+  | (if $body == $summary then "" else $body end) as $body
+  | ([$app, $summary, $body] | map(select(length > 0))) as $parts
+  | select($parts | length > 0)
+  | [(.id.data | tostring), ($parts | join(" — "))]
+  | @tsv
+')
+
+if ((${#rows[@]} == 0)); then
+  rofi -e 'nenhuma notificação recente'
+  exit 0
+fi
+
+ids=()
+labels=()
+for row in "${rows[@]}"; do
+  ids+=("${row%%$'\t'*}")
+  labels+=("${row#*$'\t'}")
+done
+
+choice=$(printf '%s\n' "${labels[@]}" | rofi -dmenu -i -p 'notificações' -format i -no-custom) || exit 0
+
+if [[ "${choice}" =~ ^[0-9]+$ && -n ${ids[$choice]:-} ]]; then
+  dunstctl history-pop "${ids[$choice]}"
+  exit 0
+fi
+
+for i in "${!labels[@]}"; do
+  if [[ "${labels[$i]}" == "${choice}" ]]; then
+    dunstctl history-pop "${ids[$i]}"
+    exit 0
+  fi
+done

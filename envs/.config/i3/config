@@ -93,8 +93,11 @@ bindsym XF86MonBrightnessDown exec --no-startup-id brightnessctl set 5%-
 bindsym $mod+b exec --no-startup-id $HOME/dev/personal/dotfiles/bin/lock-screen
 
 ### ----- NOTIFICATIONS -----
+# Super+comma acts, Super+period dismisses.
+# Super+Shift+period opens history in the rofi sidebar. Dunst has no panel.
 bindsym $mod+comma exec --no-startup-id dunstctl action
 bindsym $mod+period exec --no-startup-id dunstctl close
+bindsym $mod+Shift+period exec --no-startup-id $HOME/dev/personal/dotfiles/bin/notification-history
 
 ### ----- FLOATING MODIFIER -----
 floating_modifier $mod
