@@ -31,6 +31,10 @@ sudo install -D -m 0644 \
   /etc/sysctl.d/99-qol.conf
 
 sudo install -D -m 0644 \
+  "${SYSTEM_DIR}/etc/sysctl.d/99-no-ipv6-linklocal-on-new.conf" \
+  /etc/sysctl.d/99-no-ipv6-linklocal-on-new.conf
+
+sudo install -D -m 0644 \
   "${SYSTEM_DIR}/etc/systemd/system/battery-charge-threshold.service" \
   /etc/systemd/system/battery-charge-threshold.service
 
